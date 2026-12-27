@@ -1542,6 +1542,7 @@ def _commit_config_and_env_models(
             caps_cache = app_attr("_CLI_CAPS_CACHE", None)
             if isinstance(caps_cache, dict):
                 caps_cache.clear()
+                caps_cache.update({"sig": None, "caps": None})
             doc_cache = app_attr("_DOCTOR_CACHE", None)
             if isinstance(doc_cache, dict):
                 doc_cache.clear()
