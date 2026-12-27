@@ -243,7 +243,8 @@ def main() -> None:
     if os.environ.get("TELA_NO_BROWSER") != "1":
         threading.Thread(target=_open_app_window, args=(url,), daemon=True).start()
     threading.Thread(target=_auto_canvas_patch_worker, daemon=True).start()
-    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
+    host = os.environ.get("TELA_HOST", "127.0.0.1")
+    config = uvicorn.Config(app, host=host, port=port, log_level="warning")
     server = uvicorn.Server(config)
     _core_context._UVICORN_SERVER = server
     _UVICORN_SERVER = server
