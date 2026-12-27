@@ -1030,7 +1030,7 @@ export function applyMetaParamsToWorkspace(kind, rawParams) {
         }).filter(it => it.path)
       : [];
     state.video.shotsRefs = targetSub === 'shots' ? parsedRefs : [];
-    state.video.multiItems = targetSub === 'multiref' ? parsedRefs : [];
+    state.video.multiItems = targetSub === 'multiref' ? parsedRefs : (targetSub === 'fl2va' ? parsedRefs.filter(it => it.media_type === 'audio') : []);
     renderVidMultiList();
     renderShotsGlobalRefs();
     const prevC = state.video.canvasPath;

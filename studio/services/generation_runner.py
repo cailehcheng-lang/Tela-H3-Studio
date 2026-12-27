@@ -2024,6 +2024,11 @@ def _worker_gen_video(
             tags += [f"<Video {i}>" for i in range(1, len(vid_refs) + 1)]
             tags += [f"<Audio {i}>" for i in range(1, len(aud_refs) + 1)]
             prompt = f"Using multimodal references ({', '.join(tags)}): {prompt}"
+    elif submode == "fl2va":
+        aud_refs = [x for x in items if _is_audio_path(x)][:16]
+        if aud_refs and not req.keep_raw_prompt and "<Audio" not in prompt and not _is_complete_prompt(prompt):
+            tags = [f"<Audio {i}>" for i in range(1, len(aud_refs) + 1)]
+            prompt = f"Using voice references ({', '.join(tags)}): {prompt}"
     elif not is_dub and submode == "standard" and req.ref_image.strip():
         if not req.keep_raw_prompt and "<Picture 1>" not in prompt and not _is_complete_prompt(prompt):
             prompt = f"Animate <Picture 1>: {prompt}"

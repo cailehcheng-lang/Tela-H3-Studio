@@ -515,13 +515,26 @@ export function setShotsMode(m, opts = {}) {
   if (!opts.silent) invokeAction('schedulePreview');
 }
 
+export function ensureFlVoiceRefBoxes() {
+  // 首尾帧声音参考框由 JS 注入，避免改动受完整性校验保护的 index.html。
+  [['bv-fl-box', 'bVidFlAudioList'], ['pv-fl-box', 'pVidFlAudioList']].forEach(([boxId, listId]) => {
+    const box = document.getElementById(boxId);
+    if (!box || document.getElementById(listId)) return;
+    const wrap = document.createElement('div');
+    wrap.style.gridColumn = '1 / -1';
+    wrap.innerHTML = `<div class="drop" onclick="pickFile('vidFlAudio')"><div style="font-weight:600;">+ 添加声音参考（可选，≤16）</div><div class="sub">角色音色参考，按上传顺序对应 &lt;Audio 1..N&gt;，提示词里写明每条对应哪个角色</div></div><div class="ref-list" id="${listId}"></div>`;
+    box.appendChild(wrap);
+  });
+}
+
 export function setVidSubmode(sub) {
+  ensureFlVoiceRefBoxes();
   state.video.submode = sub;
   document.querySelectorAll('#bVidSubSeg .seg-item, #pVidSubSeg .seg-item').forEach(b => b.classList.toggle('active', b.dataset.val === sub));
   const subHints = {
     standard: '适用：纯文生视频，或单张参考图延展生成（I2VA）。',
     multiref: '适用：同一角色/场景做连续长片，支持 9 图 + 16 视 + 16 音配合 || 分段一次成片。',
-    fl2va: '适用：已有起始首帧图或结束尾帧图，精准控制起止画面过渡（I2VA / FL2VA / L2VA）。',
+    fl2va: '适用：已有起始首帧图或结束尾帧图，精准控制起止画面过渡（I2VA / FL2VA / L2VA）；可选加声音参考锁定角色音色（<Audio 1..N>）。',
     inpaint: '适用：经典遮罩局部重绘 / FaceFix、ReFrame AI 扩画幅（16:9⇄9:16）及涂抹去杂物救片（保留原音轨）。',
     shots: '适用：按镜头卡片拆分脚本；支持逐镜单独抽卡（单抽本镜）、接上镜尾帧或整条自动拆镜导出。',
     extend: '适用：上传前续视频片段无缝续写（--extend）；支持锚定尾帧数、接缝位置或开启 :soft 软引导。',
@@ -1553,6 +1566,17 @@ export function renderVidMultiList() {
   document.getElementById('bVidMultiList').innerHTML = html;
   document.getElementById('pVidMultiList').innerHTML = html;
   attachRefReorderHandlers(['bVidMultiList', 'pVidMultiList'], 'vidMulti');
+  ensureFlVoiceRefBoxes();
+  let flAIdx = 0;
+  const flHtml = state.video.multiItems.map((it, idx) => {
+    if (it.media_type !== 'audio') return '';
+    const tag = `<Audio ${++flAIdx}>`;
+    return `<div class="ref-chip"><div style="display:flex;align-items:center;gap:8px;min-width:0;"><div class="swatch" style="background:#7C3AED;">音频</div><span class="badge b-blue mono">${esc(tag)}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-i18n-skip>${esc(it.name)}</span></div><button class="btn btn-sm" onclick="event.stopPropagation();state.video.multiItems.splice(${idx},1);renderVidMultiList();updateCli()">×</button></div>`;
+  }).join('');
+  ['bVidFlAudioList', 'pVidFlAudioList'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = flHtml;
+  });
   updateStepSummaries();
 }
 

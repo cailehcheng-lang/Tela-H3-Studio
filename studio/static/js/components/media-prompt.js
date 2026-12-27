@@ -182,11 +182,11 @@ export function pickFile(target) {
   const inp = document.getElementById('globalFileInput');
   inp.value = '';
   const isShotRm = target.startsWith('shotRefmod:');
-  inp.multiple = (target === 'vidMulti' || target === 'imgRef' || target === 'swapExtra' || target === 'refmodSrc' || target === 'shotsGlobalRef' || target === 'shotsGlobalAudio' || isShotRm);
+  inp.multiple = (target === 'vidMulti' || target === 'imgRef' || target === 'swapExtra' || target === 'refmodSrc' || target === 'shotsGlobalRef' || target === 'shotsGlobalAudio' || target === 'vidFlAudio' || isShotRm);
   if (target === 'comfyJson') inp.accept = '.json,application/json';
   else if (target === 'swapVid' || target === 'vidCanvas' || target === 'vidDetectCuts' || target === 'vidExtend' || target === 'vidDub') inp.accept = '.mp4,.mov,.mkv,.webm,.avi,.m4v,.mpg,.mpeg,.ts,.mts,.flv,.wmv,video/*';
   else if (target === 'vidMask') inp.accept = 'image/*,video/*';
-  else if (target === 'vidAudio' || target === 'shotsGlobalAudio') inp.accept = '.wav,.mp3,.m4a,.flac,.ogg,audio/*';
+  else if (target === 'vidAudio' || target === 'shotsGlobalAudio' || target === 'vidFlAudio') inp.accept = '.wav,.mp3,.m4a,.flac,.ogg,audio/*';
   else if (target === 'shotsGlobalRef') inp.accept = 'image/*,.wav,.mp3,.m4a,.flac,.ogg,audio/*';
   else if (target === 'upscaleInput' || target === 'vidControl' || target === 'swapControl') inp.accept = 'image/*,video/*';
   else if (target === 'vidMulti' || target === 'refmodSrc' || isShotRm) inp.accept = 'image/*,video/*,.wav,.mp3,.m4a,.flac,.ogg';
@@ -214,7 +214,7 @@ export function acceptDroppedFile(target, f) {
   const kind = classifyDroppedFile(f);
   if (target === 'comfyJson') return kind === 'json' ? '' : '请拖入工作流配置文件';
   if (target === 'swapVid' || target === 'vidCanvas' || target === 'vidDetectCuts' || target === 'vidExtend' || target === 'vidDub') return kind === 'video' ? '' : '该上传框仅支持视频文件';
-  if (target === 'vidAudio' || target === 'shotsGlobalAudio') return kind === 'audio' ? '' : '该上传框仅支持音频文件';
+  if (target === 'vidAudio' || target === 'shotsGlobalAudio' || target === 'vidFlAudio') return kind === 'audio' ? '' : '该上传框仅支持音频文件';
   if (target === 'shotsGlobalRef') return (kind === 'image' || kind === 'audio') ? '' : '该上传框仅支持图片或音频文件';
   if (target === 'vidMask' || target === 'upscaleInput' || target === 'vidControl' || target === 'swapControl') return (kind === 'image' || kind === 'video') ? '' : '该上传框仅支持图片或视频文件';
   if (target === 'vidMulti' || target === 'refmodSrc' || target.startsWith('shotRefmod:')) return (kind === 'image' || kind === 'video' || kind === 'audio') ? '' : '请拖入图片或音视频文件';
@@ -233,7 +233,7 @@ export async function uploadFilesToTarget(target, fileList) {
     return;
   }
   const isShotRm = target.startsWith('shotRefmod:');
-  const allowMulti = isShotRm || ['vidMulti', 'imgRef', 'swapExtra', 'refmodSrc', 'shotsGlobalRef', 'shotsGlobalAudio'].includes(target);
+  const allowMulti = isShotRm || ['vidMulti', 'imgRef', 'swapExtra', 'refmodSrc', 'shotsGlobalRef', 'shotsGlobalAudio', 'vidFlAudio'].includes(target);
   let files = allowMulti ? raw : [raw[0]];
   if (target === 'swapExtra') {
     const curLen = Array.isArray(state.swap.extraRefs) ? state.swap.extraRefs.length : 0;
@@ -431,6 +431,12 @@ export function applyUploadedFile(target, d) {
     if (d.media_type === 'video' && vidCount >= 16) { toast('多视频参考上限为 16 个视频'); return; }
     if (d.media_type === 'audio' && audCount >= 16) { toast('多参模式最多 16 个参考音频'); return; }
     state.video.multiItems.push({ path: d.path, url: d.url, thumbUrl: d.thumb_url || buildThumbUrl(d.url, '', 360), name: d.orig_name, media_type: d.media_type });
+    invokeAction('renderVidMultiList');
+  } else if (target === 'vidFlAudio') {
+    if (d.media_type !== 'audio') { toast('声音参考仅支持音频文件'); return; }
+    const audCount = state.video.multiItems.filter(x => x.media_type === 'audio').length;
+    if (audCount >= 16) { toast('首尾帧模式最多 16 个声音参考'); return; }
+    state.video.multiItems.push({ path: d.path, url: d.url, thumbUrl: '', name: d.orig_name, media_type: 'audio' });
     invokeAction('renderVidMultiList');
   } else if (target === 'vidFirst') {
     const hadFirst = !!state.video.firstPath;

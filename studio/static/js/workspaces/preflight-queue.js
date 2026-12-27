@@ -798,7 +798,9 @@ function _pqBuildVideoPayload(forSubmit = false) {
     ref_image: vsub === 'standard' ? state.video.singlePath : '',
     ref_items: vsub === 'multiref'
       ? state.video.multiItems.map(x => _formatRefWithModifiers(x))
-      : (vsub === 'shots' ? (state.video.shotsRefs || []).map(x => _formatRefWithModifiers(x)) : []),
+      : (vsub === 'fl2va'
+        ? state.video.multiItems.filter(x => x.media_type === 'audio').map(x => _formatRefWithModifiers(x))
+        : (vsub === 'shots' ? (state.video.shotsRefs || []).map(x => _formatRefWithModifiers(x)) : [])),
     first_frame: (vsub === 'fl2va' || vsub === 'multiref' || isShotsFrames) ? (state.video.firstPath || '') : '',
     last_frame: (vsub === 'fl2va' || vsub === 'multiref' || isShotsFrames) ? (state.video.lastPath || '') : '',
     audio_file: state.video.audioMode === 'custom_file' ? state.video.audioPath : '',

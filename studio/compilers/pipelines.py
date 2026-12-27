@@ -949,6 +949,12 @@ def compile_video_plan(
         img_refs = [x for x in items if not _is_video_path(x) and not _is_audio_path(x)][:9]
         vid_refs = [x for x in items if _is_video_path(x)][:16]
         aud_refs = [x for x in items if _is_audio_path(x)][:max_aud_refs]
+    elif submode == "fl2va":
+        # 首尾帧 + 声音参考：ref_items 只取音频作 <Audio 1..N> 音色参考，
+        # 首/尾帧仍走 --first-frame / --last-frame 锚点。
+        img_refs = []
+        vid_refs = []
+        aud_refs = [x for x in items if _is_audio_path(x)][:max_aud_refs]
     else:
         img_refs = []
         vid_refs = []
@@ -1140,20 +1146,21 @@ def compile_video_plan(
 
     # L1/L4: v0.5.1–v0.5.8 submode, multi-video, multi-audio (<Audio 1..16>), :w<spec>, inpaint & shots validation
     all_vid_refs = [x for x in items if _is_video_path(x)] if submode == "multiref" else vid_refs
-    all_aud_refs = [x for x in items if _is_audio_path(x)] if submode == "multiref" else aud_refs
-    if submode == "multiref":
+    all_aud_refs = [x for x in items if _is_audio_path(x)] if submode in ("multiref", "fl2va") else aud_refs
+    if submode in ("multiref", "fl2va"):
         has_kf_mr = bool(req.first_frame.strip() or req.last_frame.strip())
-        if not is_preview and not items and not refmod_entries and not has_kf_mr:
+        if submode == "multiref" and not is_preview and not items and not refmod_entries and not has_kf_mr:
             _add_conflict(conflicts, cid="multiref_empty", layer="L1", severity="error", hard=True, message="多参模式下请至少添加 1 个参考素材或 RefMod 模块。")
         bad_aac = [x for x in items if Path(_split_ref_item_spec(x)[0]).suffix.lower() == ".aac"]
         if bad_aac:
             _add_conflict(conflicts, cid="bad_aac", layer="L1", severity="error", hard=True, message="Tela 不支持裸 .aac 音频，请转换为 .wav / .mp3 / .m4a / .flac / .ogg。")
-        if len(all_vid_refs) > 16:
+        if submode == "multiref" and len(all_vid_refs) > 16:
             _add_conflict(conflicts, cid="too_many_videos", layer="L1", severity="error", hard=True, message="多视频参考上限为 16 个（k_max_guides=16），请减少参考视频数量。")
         if len(all_aud_refs) > max_aud_refs:
-            msg_aud = f"多参模式最多支持 {max_aud_refs} 个参考音频。" if max_aud_refs > 1 else "多参模式最多支持 1 个参考音频（升级 tela v0.5.5+ 可解锁 16 路）。"
+            mode_label = "首尾帧模式" if submode == "fl2va" else "多参模式"
+            msg_aud = f"{mode_label}最多支持 {max_aud_refs} 个参考音频。" if max_aud_refs > 1 else f"{mode_label}最多支持 1 个参考音频（升级 tela v0.5.5+ 可解锁 16 路）。"
             _add_conflict(conflicts, cid="too_many_audios", layer="L1", severity="error", hard=True, message=msg_aud)
-        for it in items:
+        for it in (items if submode == "multiref" else aud_refs):
             _, _, wspec, wvalid = _split_ref_item_spec(it)
             if wspec:
                 if not wvalid:
@@ -1989,6 +1996,14 @@ def compile_video_plan(
             cmd += ["--first-frame", req.first_frame.strip()]
         if req.last_frame.strip():
             cmd += ["--last-frame", req.last_frame.strip()]
+        for rspec in val_refs_fn(
+            aud_refs,
+            conflicts=conflicts,
+            tela_caps=tela_caps_vid,
+            tela_ver=tela_ver,
+            allow_window=True,
+        ):
+            cmd += ["--ref", rspec]
     elif submode == "inpaint":
         if is_reframe:
             rf_canvas_arg = canvas_p if (not is_preview or canvas_p.lower().endswith("rough_cut.mp4")) else "<rough_cut.mp4>"

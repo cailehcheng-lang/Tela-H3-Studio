@@ -1036,7 +1036,10 @@ export function updateStepSummaries() {
   setCardSummary('pv-1', (activeR ? i18n.protect(activeR.short_name || activeR.name) : (pvCkpt === 'auto' ? 'Auto' : i18n.protect(pvCkpt.slice(0, 22)))) + (vidDialCnt ? ` · Dial×${vidDialCnt}` : ''));
   const vidParts = [];
   if (state.video.submode === 'multiref') vidParts.push(`多参 ${(state.video.multiItems || []).length}项`);
-  else if (state.video.submode === 'fl2va') vidParts.push(`首尾帧 ${(state.video.firstPath ? 1 : 0) + (state.video.lastPath ? 1 : 0)}/2`);
+  else if (state.video.submode === 'fl2va') {
+    const flAudCnt = (state.video.multiItems || []).filter(x => x.media_type === 'audio').length;
+    vidParts.push(`首尾帧 ${(state.video.firstPath ? 1 : 0) + (state.video.lastPath ? 1 : 0)}/2` + (flAudCnt ? ` · 音色参考 ${flAudCnt}` : ''));
+  }
   else if (state.video.submode === 'shots') {
     const shCnt = (state.video.shots || []).length;
     const imgCnt = (state.video.firstPath ? 1 : 0) + (state.video.lastPath ? 1 : 0)
